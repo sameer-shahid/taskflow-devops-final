@@ -68,37 +68,60 @@ jobs:
     name: Build and push Docker images
     runs-on: ubuntu-latest
     needs: test
-    if: github.event_name == 'push'
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Build frontend image
+        run: docker build -t ${{ env.IMAGE_FRONTEND }}:latest ./frontend
+
+      - name: Build backend image
+        run: docker build -t ${{ env.IMAGE_BACKEND }}:latest ./backend
+
+      - name: Build database image
+        run: docker build -t ${{ env.IMAGE_DB }}:latest ./database
+
+      - name: Check Docker Hub credentials
+        id: dockerhub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Docker Hub secrets are not configured; images were built locally in CI."
+          fi
+
       - name: Log in to Docker Hub
+        if: github.event_name == 'push' && steps.dockerhub.outputs.available == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./frontend
-          push: true
-          tags: ${{ env.IMAGE_FRONTEND }}:latest
+      - name: Push images to Docker Hub
+        if: github.event_name == 'push' && steps.dockerhub.outputs.available == 'true'
+        run: |
+          docker push ${{ env.IMAGE_FRONTEND }}:latest
+          docker push ${{ env.IMAGE_BACKEND }}:latest
+          docker push ${{ env.IMAGE_DB }}:latest
 
-      - name: Build and push backend image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend
-          push: true
-          tags: ${{ env.IMAGE_BACKEND }}:latest
+      - name: Save images for Kubernetes deploy
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p image-artifacts
+          docker save ${{ env.IMAGE_FRONTEND }}:latest -o image-artifacts/frontend.tar
+          docker save ${{ env.IMAGE_BACKEND }}:latest -o image-artifacts/backend.tar
+          docker save ${{ env.IMAGE_DB }}:latest -o image-artifacts/db.tar
 
-      - name: Build and push database image
-        uses: docker/build-push-action@v6
+      - name: Upload image artifacts
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
         with:
-          context: ./database
-          push: true
-          tags: ${{ env.IMAGE_DB }}:latest
+          name: taskflow-images
+          path: image-artifacts/*.tar
 
   deploy:
     name: Deploy to Kubernetes
@@ -109,6 +132,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Download image artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: taskflow-images
+          path: image-artifacts
+
       - name: Create Kubernetes cluster
         uses: helm/kind-action@v1
         with:
@@ -116,9 +145,9 @@ jobs:
 
       - name: Load images into kind
         run: |
-          docker pull ${{ env.IMAGE_FRONTEND }}:latest
-          docker pull ${{ env.IMAGE_BACKEND }}:latest
-          docker pull ${{ env.IMAGE_DB }}:latest
+          docker load -i image-artifacts/frontend.tar
+          docker load -i image-artifacts/backend.tar
+          docker load -i image-artifacts/db.tar
           kind load docker-image ${{ env.IMAGE_FRONTEND }}:latest --name taskflow
           kind load docker-image ${{ env.IMAGE_BACKEND }}:latest --name taskflow
           kind load docker-image ${{ env.IMAGE_DB }}:latest --name taskflow

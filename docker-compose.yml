@@ -1,0 +1,60 @@
+services:
+  db:
+    build: ./database
+    image: x-sameer-shahid/taskflow-db:latest
+    container_name: taskflow_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taskdb
+      POSTGRES_USER: taskuser
+      POSTGRES_PASSWORD: taskpass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - taskflow_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskuser -d taskdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    image: x-sameer-shahid/taskflow-backend:latest
+    container_name: taskflow_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://taskuser:taskpass@db:5432/taskdb
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - taskflow_net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/health')\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build: ./frontend
+    image: x-sameer-shahid/taskflow-frontend:latest
+    container_name: taskflow_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - taskflow_net
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  taskflow_net:
+    driver: bridge

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSC418 DevOps Final Term Lab Report</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 40px; color: #111; line-height: 1.45; }
+    h1, h2, h3 { color: #1f2937; }
+    img { max-width: 100%; border: 1px solid #ddd; margin: 8px 0 20px; }
+    code, pre { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+    pre { padding: 12px; overflow-x: auto; }
+    .meta { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <h1>CSC418 DevOps for Cloud Computing</h1>
+  <h2>Final Term Lab Report</h2>
+  <div class="meta">
+    <p><strong>Student:</strong> Muhammad Sameer Shahid</p>
+    <p><strong>Registration No:</strong> SP23-BSE-128</p>
+    <p><strong>Project:</strong> TaskFlow (continued from midterm)</p>
+    <p><strong>Date:</strong> 22 December 2026</p>
+  </div>
+
+  <h2>1. Project Overview</h2>
+  <p>The midterm TaskFlow application was converted from a 2-tier Flask + PostgreSQL app into a 3-tier system:</p>
+  <ul>
+    <li>Frontend: Nginx serving the TaskFlow UI and proxying <code>/api</code> and <code>/health</code></li>
+    <li>Backend: Flask REST API</li>
+    <li>Database: PostgreSQL 15 with a persistent volume</li>
+  </ul>
+  <p>Compose URL: <code>http://localhost</code><br/>Kubernetes URL: <code>http://localhost:30080</code></p>
+
+  <h2>2. Section A — Containerization</h2>
+  <p>Separate Dockerfiles were created for frontend, backend, and database. <code>docker-compose.yml</code> starts all three services on <code>taskflow_net</code> and stores PostgreSQL data in the named volume <code>postgres_data</code>.</p>
+  <pre>docker compose up -d --build
+docker compose ps
+docker ps</pre>
+  <img src="screenshots/01-compose-ps.png" alt="docker compose ps" />
+  <img src="screenshots/02-docker-ps.png" alt="docker ps" />
+  <img src="screenshots/05-compose-app.png" alt="Compose application running" />
+
+  <h2>3. Section B — CI/CD with GitHub Actions</h2>
+  <p>The workflow <code>.github/workflows/ci-cd.yml</code> runs on push and pull request and contains:</p>
+  <ol>
+    <li>Build stage for frontend and backend</li>
+    <li>Automated backend unit tests</li>
+    <li>Docker image build and push to Docker Hub</li>
+    <li>Kubernetes deployment using a kind cluster</li>
+  </ol>
+  <p>Repository: <a href="https://github.com/sameer-shahid/taskflow-devops-final">https://github.com/sameer-shahid/taskflow-devops-final</a></p>
+  <p>Docker Hub images:</p>
+  <ul>
+    <li><code>x-sameer-shahid/taskflow-frontend</code></li>
+    <li><code>x-sameer-shahid/taskflow-backend</code></li>
+    <li><code>x-sameer-shahid/taskflow-db</code></li>
+  </ul>
+  <img src="screenshots/07-github-actions.png" alt="GitHub Actions pipeline run" />
+
+  <h2>4. Section C — Kubernetes on Docker</h2>
+  <p>A Kubernetes cluster was created with kind on Docker. The three services were deployed from the container images, and the frontend was exposed on NodePort 30080.</p>
+  <pre>kubectl get pods -n taskflow
+kubectl get svc -n taskflow</pre>
+  <img src="screenshots/03-kubectl-pods.png" alt="kubectl get pods" />
+  <img src="screenshots/04-kubectl-svc.png" alt="kubectl get svc" />
+  <img src="screenshots/08-k8s-app.png" alt="Application running on Kubernetes" />
+  <p>Verification:</p>
+  <ul>
+    <li>All pods reached Running state</li>
+    <li>Services <code>frontend</code>, <code>backend</code>, and <code>db</code> were created</li>
+    <li>Frontend called the backend through the Nginx proxy</li>
+    <li><code>/health</code> returned <code>{"status":"healthy","db":"connected"}</code></li>
+  </ul>
+
+  <h2>5. Section D — Selenium Testing</h2>
+  <p>The Selenium suite in <code>tests/test_selenium.py</code> covers homepage load, add-task form behavior, frontend-to-backend API/health checks, and toggle/stats updates.</p>
+  <pre>python3 tests/test_selenium.py http://localhost:30080</pre>
+  <img src="screenshots/06-selenium-run.png" alt="Selenium test run" />
+
+  <h2>6. How to Run</h2>
+  <pre>docker compose up -d --build
+open http://localhost
+
+kind create cluster --name taskflow --config kind-config.yaml
+kind load docker-image x-sameer-shahid/taskflow-frontend:latest --name taskflow
+kind load docker-image x-sameer-shahid/taskflow-backend:latest --name taskflow
+kind load docker-image x-sameer-shahid/taskflow-db:latest --name taskflow
+kubectl apply -f k8s/
+open http://localhost:30080</pre>
+</body>
+</html>

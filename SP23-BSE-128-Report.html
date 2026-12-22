@@ -49,16 +49,19 @@ docker ps</pre>
     <li>Kubernetes deployment using a kind cluster</li>
   </ol>
   <p>Repository: <a href="https://github.com/sameer-shahid/taskflow-devops-final">https://github.com/sameer-shahid/taskflow-devops-final</a></p>
+  <p>Successful run: <a href="https://github.com/sameer-shahid/taskflow-devops-final/actions/runs/51105186394">https://github.com/sameer-shahid/taskflow-devops-final/actions/runs/51105186394</a></p>
   <p>Docker Hub images:</p>
   <ul>
-    <li><code>x-sameer-shahid/taskflow-frontend</code></li>
-    <li><code>x-sameer-shahid/taskflow-backend</code></li>
-    <li><code>x-sameer-shahid/taskflow-db</code></li>
+    <li><code>xsameer/taskflow-frontend</code></li>
+    <li><code>xsameer/taskflow-backend</code></li>
+    <li><code>xsameer/taskflow-db</code></li>
   </ul>
+  <p>The three images were pushed to Docker Hub under the <code>xsameer</code> account. The pipeline can also push them when repository secrets <code>DOCKERHUB_USERNAME</code> and <code>DOCKERHUB_TOKEN</code> are present.</p>
   <img src="screenshots/07-github-actions.png" alt="GitHub Actions pipeline run" />
 
   <h2>4. Section C — Kubernetes on Docker</h2>
-  <p>A Kubernetes cluster was created with kind on Docker. The three services were deployed from the container images, and the frontend was exposed on NodePort 30080.</p>
+  <p>A Kubernetes cluster named <code>taskflow</code> was created with kind on Docker. The three services were deployed from the Docker Hub images <code>xsameer/taskflow-frontend</code>, <code>xsameer/taskflow-backend</code>, and <code>xsameer/taskflow-db</code>, and the frontend was exposed on NodePort 30080.</p>
+  <p>Reachable link: <code>http://localhost:30080</code></p>
   <pre>kubectl get pods -n taskflow
 kubectl get svc -n taskflow</pre>
   <img src="screenshots/03-kubectl-pods.png" alt="kubectl get pods" />
@@ -74,7 +77,9 @@ kubectl get svc -n taskflow</pre>
 
   <h2>5. Section D — Selenium Testing</h2>
   <p>The Selenium suite in <code>tests/test_selenium.py</code> covers homepage load, add-task form behavior, frontend-to-backend API/health checks, and toggle/stats updates.</p>
-  <pre>python3 tests/test_selenium.py http://localhost:30080</pre>
+  <pre>python3 tests/test_selenium.py http://localhost:30080
+python3 tests/test_selenium.py http://localhost</pre>
+  <p>Both runs finished with 9 passed and 0 failed.</p>
   <img src="screenshots/06-selenium-run.png" alt="Selenium test run" />
 
   <h2>6. How to Run</h2>
@@ -82,9 +87,9 @@ kubectl get svc -n taskflow</pre>
 open http://localhost
 
 kind create cluster --name taskflow --config kind-config.yaml
-kind load docker-image x-sameer-shahid/taskflow-frontend:latest --name taskflow
-kind load docker-image x-sameer-shahid/taskflow-backend:latest --name taskflow
-kind load docker-image x-sameer-shahid/taskflow-db:latest --name taskflow
+kind load docker-image xsameer/taskflow-frontend:latest --name taskflow
+kind load docker-image xsameer/taskflow-backend:latest --name taskflow
+kind load docker-image xsameer/taskflow-db:latest --name taskflow
 kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/postgres.yaml -f k8s/backend.yaml -f k8s/frontend.yaml
 open http://localhost:30080</pre>

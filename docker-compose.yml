@@ -1,7 +1,7 @@
 services:
   db:
     build: ./database
-    image: x-sameer-shahid/taskflow-db:latest
+    image: xsameer/taskflow-db:latest
     container_name: taskflow_db
     restart: unless-stopped
     environment:
@@ -21,7 +21,7 @@ services:
 
   backend:
     build: ./backend
-    image: x-sameer-shahid/taskflow-backend:latest
+    image: xsameer/taskflow-backend:latest
     container_name: taskflow_backend
     restart: unless-stopped
     environment:
@@ -40,7 +40,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: x-sameer-shahid/taskflow-frontend:latest
+    image: xsameer/taskflow-frontend:latest
     container_name: taskflow_frontend
     restart: unless-stopped
     ports:

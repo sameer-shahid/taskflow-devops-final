@@ -17,9 +17,9 @@ open http://localhost
 
 ```bash
 kind create cluster --name taskflow --config kind-config.yaml
-kind load docker-image x-sameer-shahid/taskflow-frontend:latest --name taskflow
-kind load docker-image x-sameer-shahid/taskflow-backend:latest --name taskflow
-kind load docker-image x-sameer-shahid/taskflow-db:latest --name taskflow
+kind load docker-image xsameer/taskflow-frontend:latest --name taskflow
+kind load docker-image xsameer/taskflow-backend:latest --name taskflow
+kind load docker-image xsameer/taskflow-db:latest --name taskflow
 kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/postgres.yaml -f k8s/backend.yaml -f k8s/frontend.yaml
 kubectl get pods -n taskflow

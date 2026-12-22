@@ -7,9 +7,9 @@ on:
     branches: [main, master]
 
 env:
-  IMAGE_FRONTEND: x-sameer-shahid/taskflow-frontend
-  IMAGE_BACKEND: x-sameer-shahid/taskflow-backend
-  IMAGE_DB: x-sameer-shahid/taskflow-db
+  IMAGE_FRONTEND: xsameer/taskflow-frontend
+  IMAGE_BACKEND: xsameer/taskflow-backend
+  IMAGE_DB: xsameer/taskflow-db
 
 jobs:
   build:

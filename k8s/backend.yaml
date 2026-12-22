@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: backend
-          image: x-sameer-shahid/taskflow-backend:latest
-          imagePullPolicy: IfNotPresent
+          image: xsameer/taskflow-backend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 5000
           env:

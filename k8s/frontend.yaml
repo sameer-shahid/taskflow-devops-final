@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: x-sameer-shahid/taskflow-frontend:latest
-          imagePullPolicy: IfNotPresent
+          image: xsameer/taskflow-frontend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 80
           readinessProbe:

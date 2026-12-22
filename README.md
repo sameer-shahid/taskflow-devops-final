@@ -20,7 +20,8 @@ kind create cluster --name taskflow --config kind-config.yaml
 kind load docker-image x-sameer-shahid/taskflow-frontend:latest --name taskflow
 kind load docker-image x-sameer-shahid/taskflow-backend:latest --name taskflow
 kind load docker-image x-sameer-shahid/taskflow-db:latest --name taskflow
-kubectl apply -f k8s/namespace.yaml -f k8s/postgres.yaml -f k8s/backend.yaml -f k8s/frontend.yaml
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/postgres.yaml -f k8s/backend.yaml -f k8s/frontend.yaml
 kubectl get pods -n taskflow
 kubectl get svc -n taskflow
 open http://localhost:30080

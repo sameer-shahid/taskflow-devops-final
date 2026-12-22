@@ -153,7 +153,9 @@ jobs:
           kind load docker-image ${{ env.IMAGE_DB }}:latest --name taskflow
 
       - name: Deploy TaskFlow manifests
-        run: kubectl apply -f k8s/
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/
 
       - name: Wait for rollout
         run: |
